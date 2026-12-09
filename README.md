@@ -13,6 +13,14 @@ O processamento roda no navegador. O motor de vídeo é baixado na primeira exec
 
 Para usar um vídeo próprio ou autorizado do YouTube, abra o [YTDown](https://app.ytdown.to/pt32/) em outra aba, cole o link, escolha MP4 e baixe o arquivo. Volte ao estúdio e selecione o MP4 baixado.
 
+## Ganchos, títulos e capas
+
+- Cada corte recebe até 4 opções de gancho, título e chamada para comentário. Na biblioteca, **Outra sugestão** alterna entre elas; depois clique em **Atualizar capa**.
+- No gancho, a palavra entre `*asteriscos*` fica amarela na capa e no vídeo.
+- Com **Gancho na tela** marcado, o gancho aparece nos 3 primeiros segundos do MP4.
+- Em vídeos horizontais, a capa põe o gancho acima da cena e o CTA abaixo, longe dos botões do TikTok e do YouTube.
+- Sem narração, cada corte do lote começa com um gancho diferente, sem afirmar o que acontece na cena.
+
 ## Publicação
 
 O [ZIP da versão para GitHub Pages](downloads/Cortes-GTA-VI-GitHub-Pages.zip?raw=true) reúne os arquivos estáticos.

@@ -1,7 +1,7 @@
 import { formatTime, selectClips, selectVisualClips } from "./clip-local.js";
 import { generatePublication } from "./publication-local.js";
 import { mountLibrary } from "./studio-library.js";
-import { sampleVisualActivity } from "./cover-local.js";
+import { renderHookOverlay, sampleVisualActivity } from "./cover-local.js";
 const input = document.querySelector("#entrada");
 const video = document.querySelector("#video");
 const downloadOriginal = document.querySelector("#baixar-original");
@@ -15,6 +15,7 @@ const localStatus = document.querySelector("#estado-local");
 const loadedStatus = document.querySelector("#video-carregado");
 const cutCounts = [...document.querySelectorAll('input[name="quantidade"]')];
 const cutLengths = [...document.querySelectorAll('input[name="duracao-corte"]')];
+const hookOnScreen = document.querySelector("#gancho-na-tela");
 const library = mountLibrary();
 let activeJob;
 let loadedFile;
@@ -214,14 +215,25 @@ async function runJob(file) {
       signal.throwIfAborted();
       const step = 65 + order * span;
       const label = (order + 1) + " de " + clips.length;
-      const publication = generatePublication(clip);
+      const publication = generatePublication({ ...clip, filename: file.name, variant: order });
       const cueTime = publication.cueTime ?? (clip.hook ? clip.hook.start - clip.start : undefined);
       phase = "exportar o corte " + label;
       const exporting = "Exportando corte " + label + " em 9:16…";
       report(step, exporting);
+      let hookImage;
+      if (hookOnScreen?.checked) {
+        try {
+          hookImage = await renderHookOverlay({
+            hook: publication.hook, sourceAspect: video.videoWidth / video.videoHeight, signal,
+          });
+        } catch {
+          signal.throwIfAborted();
+          // Sem a arte do gancho, o corte sai sem o texto na tela.
+        }
+      }
       const output = await videoSession.render(clip.start, fraction => {
         report(step + span * .84 * fraction, exporting);
-      }, { seconds });
+      }, { seconds, hookImage });
       signal.throwIfAborted();
       if (order === clips.length - 1) {
         videoSession.close();

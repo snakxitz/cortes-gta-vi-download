@@ -1,6 +1,6 @@
 import { formatTime } from "./clip-local.js";
 import { generateCover } from "./cover-local.js";
-import { replacementForFilenameHook } from "./publication-local.js";
+import { generatePublication, replacementForFilenameHook } from "./publication-local.js";
 import { deleteClip, listClips, saveClip } from "./library-local.js";
 
 export function mountLibrary() {
@@ -172,6 +172,28 @@ export function mountLibrary() {
     void applyEdits(false);
   });
   get("refazer-capa").addEventListener("click", () => void applyEdits(true));
+  // Alterna entre as opções de gancho, título e CTA geradas para o corte.
+  const suggestionIndex = new Map();
+  function suggestionsFor(entry) {
+    if (entry.hookOptions?.length) return entry;
+    // Cortes antigos não guardaram opções: refaz a partir do texto salvo.
+    const fallback = generatePublication({ text: entry.title + ". " + entry.description, filename: entry.filename });
+    return { hookOptions: fallback.hookOptions, titleOptions: fallback.titleOptions, ctaOptions: fallback.ctaOptions };
+  }
+  get("outra-sugestao").addEventListener("click", () => {
+    const entry = records.get(selectedId);
+    if (!entry || editing) return;
+    const options = suggestionsFor(entry);
+    const total = Math.max(options.hookOptions.length, options.titleOptions.length, options.ctaOptions.length);
+    if (!total) return;
+    const next = ((suggestionIndex.get(entry.id) ?? 0) + 1) % total;
+    suggestionIndex.set(entry.id, next);
+    const pick = list => list.length ? list[next % list.length] : undefined;
+    fields.hook.value = pick(options.hookOptions) ?? fields.hook.value;
+    fields.title.value = pick(options.titleOptions) ?? fields.title.value;
+    fields.cta.value = pick(options.ctaOptions) ?? fields.cta.value;
+    feedback.textContent = "Sugestão " + (next + 1) + " de " + total + ". Clique em Atualizar capa para aplicar na imagem.";
+  });
   useFrame.addEventListener("click", () => {
     if (player.readyState < 2 || player.seeking) {
       feedback.textContent = "Aguarde a prévia carregar ou termine de navegar pelo vídeo.";

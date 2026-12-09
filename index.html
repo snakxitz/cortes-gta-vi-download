@@ -65,6 +65,12 @@
 <label><input type="radio" name="quantidade" value="5"> 5 cortes</label>
 </div>
 </fieldset>
+<fieldset class="quantidade">
+<legend>Chamada de atenção</legend>
+<div class="origens">
+<label><input type="checkbox" id="gancho-na-tela" checked> Gancho na tela nos 3 primeiros segundos</label>
+</div>
+</fieldset>
 <div class="acoes-locais">
 <button class="button" id="gerar-local" type="button" disabled>Gerar 1 corte</button>
 <button class="button secondary" id="cancelar-local" type="button" hidden>Cancelar</button>
@@ -129,17 +135,19 @@
 <fieldset class="capa-campos">
 <legend>Texto da capa</legend>
 <label for="hook-corte">Gancho</label>
-<input class="campo" id="hook-corte" maxlength="80" required>
+<input class="campo" id="hook-corte" maxlength="80" required aria-describedby="ajuda-gancho">
+<p class="campo-ajuda" id="ajuda-gancho">Coloque *asteriscos* em volta da palavra que deve ficar amarela na capa.</p>
 <label for="cta-corte">Chamada para ação</label>
 <input class="campo" id="cta-corte" maxlength="48" required>
 </fieldset>
 <div class="acoes-locais">
 <button class="button" id="salvar-texto" type="submit">Salvar texto</button>
 <button class="button secondary" id="copiar-texto" type="button">Copiar publicação</button>
+<button class="button secondary" id="outra-sugestao" type="button">Outra sugestão</button>
 <button class="button secondary" id="refazer-capa" type="button">Atualizar capa</button>
 <button class="button secondary" id="usar-quadro" type="button" aria-describedby="ajuda-quadro">Usar quadro atual</button>
 </div>
-<p class="campo-ajuda quadro-ajuda" id="ajuda-quadro">Pause a prévia na cena que você quer usar na capa.</p>
+<p class="campo-ajuda quadro-ajuda" id="ajuda-quadro">Pause a prévia na cena que você quer usar na capa. Evite os 3 primeiros segundos se o corte tiver o gancho na tela.</p>
 <p id="estado-publicacao" role="status"></p>
 </form>
 </div>

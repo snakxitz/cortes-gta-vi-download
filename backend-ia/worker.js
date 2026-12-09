@@ -50,13 +50,18 @@ function instructions(duracao, estilo) {
     'ETAPA INTERNA 1: identifique um único tema específico, compreensível e apoiado pelo corte. Escolha uma pergunta, controvérsia, curiosidade ou comparação relevante. Evite títulos e roteiros vagos.',
     'ETAPA INTERNA 2: defina um ângulo editorial original: por que isso importa, que dúvida levanta, qual conceito ajuda a entender ou que implicações razoáveis pode ter.',
     'ETAPA INTERNA 3: crie um roteiro AUTÔNOMO e contínuo com gancho forte, desenvolvimento explicativo ou argumentativo e fechamento com pergunta natural para comentários. As imagens servem de ILUSTRAÇÃO, não de pauta cronológica.',
+    'GANCHO DO ROTEIRO: a primeira frase tem no máximo 12 palavras e abre uma lacuna de curiosidade (pergunta, contraste ou detalhe inesperado) que só é respondida no desenvolvimento. Nada de "Olá", "Neste vídeo" ou apresentação.',
+    'GANCHOS DE CAPA: escreva 3 frases curtas (até 6 palavras cada) para o texto da capa e da tela inicial, cada uma com uma fórmula diferente: pergunta direta ao espectador, detalhe que pouca gente notou, contraste ou escolha (A ou B?). Marque com *asteriscos* UMA palavra-chave por frase, que será pintada de amarelo. Sem emojis.',
+    'TÍTULOS: escreva 3 títulos de até 70 caracteres. Comece pelo termo mais buscado do assunto (por exemplo "GTA 6:" quando for GTA VI), depois a curiosidade. Pode terminar com um emoji. Não use CAIXA ALTA no título inteiro.',
+    'CTA: escreva 2 chamadas curtas (até 40 caracteres) que peçam um comentário com escolha simples, como "Comenta: fugir ou se render?". Evite "deixe seu like" e "se inscreva".',
+    'Ganchos, títulos e CTAs seguem a mesma regra de honestidade: chamam atenção sem prometer algo que o vídeo não mostra.',
     'É PROIBIDO fazer descrição quadro a quadro, cronologia da cena, leitura visual literal, repetir falas da transcrição ou escrever "aqui vemos", "repare nesta imagem", "agora aparece", "nesse momento" ou "como mostrado no vídeo".',
     'Mantenha uma conexão real com o material. Não invente nomes, novidades de jogos, recursos, acontecimentos, datas, confirmações, dados ou detalhes não sustentados. Não atribua quadros a GTA V ou GTA VI sem evidência clara.',
     'Os quatro quadros não demonstram movimento contínuo; não conclua o que ocorreu entre eles. A transcrição pode estar errada. Se a evidência for fraca, formule uma reflexão ou pergunta geral fundamentada, sem afirmar fatos específicos.',
     'Tom: curioso, envolvente, claro e natural; conteúdo informativo de criador, não relato de gameplay. Evite clichês e clickbait que prometa algo inexistente.',
     'Estilo solicitado: ' + estilo + '. ' + (formats[estilo] || formats.curiosidade),
     'Duração estimada: ' + duracao + ' segundos; aproximadamente ' + Math.max(35, Math.round(duracao * 2.2)) + ' palavras. Não exceda tanto que a narração fique apertada.',
-    'Responda APENAS JSON com propriedades: tema (string curta e específica), titulo (string com gancho), roteiro (string narrável), observacoes (array de evidências que sugerem o tema), alertas (array de pontos não confirmados), revisar (true).',
+    'Responda APENAS JSON com propriedades: tema (string curta e específica), titulo (o melhor dos títulos), titulos (array com 3 títulos), ganchos (array com 3 ganchos de capa), cta (array com 2 chamadas), roteiro (string narrável), observacoes (array de evidências que sugerem o tema), alertas (array de pontos não confirmados), revisar (true).',
     'No campo roteiro, escreva apenas o texto da voz, em frases curtas, sem colchetes, instruções técnicas, texto para editor, timestamps, markdown ou nomes de etapas.',
     'Nas observacoes, descreva brevemente a base do tema usando quadros/transcrição, mas NÃO transforme essas observações em narração.'
   ].join('\n');
@@ -140,7 +145,7 @@ export default {
             generationConfig: {
               responseMimeType: 'application/json',
               temperature: 0.4,
-              maxOutputTokens: 1600
+              maxOutputTokens: 2000
             }
           })
         }
@@ -177,8 +182,15 @@ export default {
       || generated.roteiro.trim().length < 30 || generated.roteiro.length > 4500) {
       return respond({ erro: 'O Gemini retornou um roteiro vazio ou incompleto.' }, 502);
     }
+    const shortList = (value, length, count) => Array.isArray(value)
+      ? value.map(item => String(item).replace(/\s+/g, ' ').trim()).filter(Boolean)
+        .map(item => item.slice(0, length)).slice(0, count)
+      : [];
     return respond({
       tema: String(generated.tema || '').slice(0, 140),
+      titulos: shortList(generated.titulos, 100, 3),
+      ganchos: shortList(generated.ganchos, 80, 3),
+      cta: shortList(generated.cta, 48, 2),
       titulo: String(generated.titulo || '').slice(0, 120),
       roteiro: generated.roteiro.trim(),
       observacoes: Array.isArray(generated.observacoes)

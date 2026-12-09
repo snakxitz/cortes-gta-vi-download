@@ -42,3 +42,5 @@ body.editor-avancado{background:radial-gradient(ellipse at 90% 2%,#512545 0%,tra
 .ia-evidence ul{margin:0 0 10px;padding-left:20px}
 .ia-evidence li+li{margin-top:6px}
 .ia-evidence p{color:var(--av-muted)}
+.ia-evidence .sugestao-ia{all:unset;cursor:pointer;color:#fff;border-bottom:1px dashed #a98fb3}
+.ia-evidence .sugestao-ia:hover,.ia-evidence .sugestao-ia:focus-visible{color:#ffe135;border-bottom-color:#ffe135}

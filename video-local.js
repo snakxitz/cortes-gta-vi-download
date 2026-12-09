@@ -12,6 +12,10 @@ const VIDEO_FILTER = [
   "[f]scale=1080:1920:force_original_aspect_ratio=decrease:force_divisible_by=2,setsar=1[fg]",
   "[bg][fg]overlay=(W-w)/2:(H-h)/2:shortest=1,format=yuv420p[v]",
 ].join(";");
+// Gancho na tela: a arte PNG (1080x1920, fundo transparente) aparece nos primeiros segundos.
+export const HOOK_SECONDS = 3;
+const HOOK_FILTER = VIDEO_FILTER.replace("format=yuv420p[v]", "format=yuv420p[base]")
+  + ";[1:v]format=rgba[hook];[base][hook]overlay=0:0:enable='lt(t," + HOOK_SECONDS + ")',format=yuv420p[v]";
 
 function withDeadline(operation, milliseconds, message) {
   let timer;
@@ -192,7 +196,7 @@ export async function createVideoSession(file, onProgress = () => {}, { signal }
     });
   }
 
-  async function render(startSeconds, onRenderProgress = () => {}, { seconds = CLIP_SECONDS } = {}) {
+  async function render(startSeconds, onRenderProgress = () => {}, { seconds = CLIP_SECONDS, hookImage } = {}) {
     checkOpen();
     if (!CLIP_LENGTHS.includes(seconds)) throw new Error("Escolha cortes de 30 ou 65 segundos.");
     if (!Number.isFinite(startSeconds) || startSeconds < 0
@@ -200,17 +204,30 @@ export async function createVideoSession(file, onProgress = () => {}, { signal }
       throw new Error("O trecho escolhido precisa conter " + seconds + " segundos de vídeo.");
     }
     const start = Math.min(startSeconds, duration - seconds);
-    return exportMedia([
-      "-threads", "1", "-ss", start.toFixed(6), "-i", source, "-t", String(seconds),
-      "-filter_complex_threads", "1", "-filter_complex", VIDEO_FILTER, "-map", "[v]", "-map", "0:a:0?",
-      "-c:v", "libx264", "-threads", "1", "-preset", "ultrafast", "-crf", "23",
-      "-fpsmax", "30", "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "160k", "-movflags", "+faststart",
-    ], {
-      output: "/corte.mp4", type: "video/mp4", seconds, onUpdate: onRenderProgress,
-      label: "Exportando MP4", done: "MP4 pronto",
-      timeout: 600_000, timeoutMessage: "A exportação excedeu o tempo disponível neste dispositivo.",
-      failure: "Não foi possível exportar o corte deste vídeo.",
-    });
+    const hookPath = "/gancho.png";
+    if (hookImage) await ffmpeg.writeFile(hookPath, new Uint8Array(await hookImage.arrayBuffer()));
+    try {
+      return await exportMedia([
+        "-threads", "1", "-ss", start.toFixed(6), "-i", source, ...(hookImage ? ["-i", hookPath] : []),
+        "-t", String(seconds), "-filter_complex_threads", "1",
+        "-filter_complex", hookImage ? HOOK_FILTER : VIDEO_FILTER, "-map", "[v]", "-map", "0:a:0?",
+        "-c:v", "libx264", "-threads", "1", "-preset", "ultrafast", "-crf", "23",
+        "-fpsmax", "30", "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "160k", "-movflags", "+faststart",
+      ], {
+        output: "/corte.mp4", type: "video/mp4", seconds, onUpdate: onRenderProgress,
+        label: "Exportando MP4", done: "MP4 pronto",
+        timeout: 600_000, timeoutMessage: "A exportação excedeu o tempo disponível neste dispositivo.",
+        failure: "Não foi possível exportar o corte deste vídeo.",
+      });
+    } finally {
+      if (hookImage) {
+        try {
+          await ffmpeg.deleteFile(hookPath);
+        } catch {
+          // A sessão pode ter sido fechada por uma falha na exportação.
+        }
+      }
+    }
   }
 
   return { duration, hasAudio, extractAudio, render, close };

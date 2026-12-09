@@ -38,6 +38,24 @@ function section(title,items){
   for(const item of items){const li=document.createElement('li');li.textContent=item;list.append(li);}
   details.append(heading,list);
 }
+// Lista de sugestões em que cada item copia o próprio texto ao ser clicado.
+function copyList(title,items){
+  if(!items.length)return;
+  const heading=document.createElement('strong');heading.textContent=title;
+  const list=document.createElement('ul');
+  for(const item of items){
+    const li=document.createElement('li');
+    const button=document.createElement('button');
+    button.type='button';button.className='sugestao-ia';button.textContent=item;
+    button.title='Clique para copiar';
+    button.addEventListener('click',async()=>{
+      try{await navigator.clipboard.writeText(item);message('Copiado: '+item);}
+      catch{message('Selecione o texto para copiar.',true);}
+    });
+    li.append(button);list.append(li);
+  }
+  details.append(heading,list);
+}
 startButton.addEventListener('click',async()=>{
   const source=el('video-file').files?.[0];
   if(!cut||!source){message('Selecione um trecho primeiro.',true);return;}
@@ -58,6 +76,9 @@ startButton.addEventListener('click',async()=>{
     script.dispatchEvent(new Event('input',{bubbles:true}));
     details.replaceChildren();
     if (result.tema) { const t=document.createElement('p'); const b=document.createElement('strong'); b.textContent='Tema identificado: '; t.append(b,document.createTextNode(result.tema)); details.append(t); }
+    copyList('Ganchos para a capa (a palavra entre *asteriscos* fica em destaque)',result.ganchos);
+    copyList('Títulos',result.titulos.length?result.titulos:(result.titulo?[result.titulo]:[]));
+    copyList('Chamadas para comentário',result.cta);
     section('Evidências para o tema',result.observacoes);
     section('Pontos para conferir',result.alertas);
     const reminder=document.createElement('p');
